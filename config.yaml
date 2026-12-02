@@ -1,0 +1,81 @@
+# 跟踪标的清单
+# enabled: false 的不抓取，想加进来把它改成 true 即可
+# group 只用于报告里分组统计（同组同步放量 = 国家队一篮子扫货的典型特征）
+
+etfs:
+  # ---- 沪深300：汇金/国新历轮增持的主战场 ----
+  - {code: sh510300, name: 沪深300ETF(华泰柏瑞), group: HS300, enabled: true}
+  - {code: sh510310, name: 沪深300ETF(易方达),   group: HS300, enabled: true}
+  - {code: sz159919, name: 沪深300ETF(嘉实),     group: HS300, enabled: true}
+  - {code: sh510330, name: 沪深300ETF(华夏),     group: HS300, enabled: true}
+
+  # ---- 上证50 / 中证500 / 中证1000 ----
+  - {code: sh510050, name: 上证50ETF(华夏),      group: SZ50,  enabled: true}
+  - {code: sh510500, name: 中证500ETF(南方),     group: ZZ500, enabled: true}
+  - {code: sh512100, name: 中证1000ETF(南方),    group: ZZ1000, enabled: true}
+
+  # ---- 中证A500（2024 年后的新主力） ----
+  - {code: sh512050, name: 中证A500ETF(华泰柏瑞), group: A500, enabled: true}
+  - {code: sh563800, name: 中证A500ETF(摩根),     group: A500, enabled: false}
+
+  # ---- 科创 / 创业板 ----
+  - {code: sh588000, name: 科创50ETF(华夏),      group: KC50,  enabled: true}
+  - {code: sh588080, name: 科创板50ETF(易方达),  group: KC50,  enabled: false}
+  - {code: sz159915, name: 创业板ETF(易方达),    group: CYB,   enabled: true}
+
+# 各组跟踪的指数（新浪代码）。共振的方向因子（逆市护盘、超额收益、指数趋势）和
+# 盘中溢价拿它当参照。新加的组记得在这里补上，没配的组方向因子只看 ETF 自己
+indexes:
+  HS300: sh000300    # 沪深300
+  SZ50: sh000016     # 上证50
+  ZZ500: sh000905    # 中证500
+  ZZ1000: sh000852   # 中证1000
+  A500: sh000510     # 中证A500
+  KC50: sh000688     # 科创50
+  CYB: sz399006      # 创业板指
+
+# 分钟线抓哪些粒度。数字是分钟。
+# 说明：数据源只保留最近一段窗口（1分钟约5个交易日，5分钟约21个），
+# 所以必须每天跑一次增量落库，库里才能攒出长历史。
+intraday_freqs: [1, 5]
+
+# 日线额外抓 60 分钟线并聚合出成交额（日线接口本身不给 amount）
+daily_fill_amount: true
+
+# 抓取节流
+request:
+  sleep_between: 0.6      # 每次请求之间的间隔（秒）
+  max_retries: 4
+  timeout: 15
+
+db_path: data/etf.sqlite
+
+# 盘中放量的基准 = 最近多少个完整交易日的"同一时点累计成交额"中位数。
+# 太短会被持续几周的放量行情同化（中位数跟着抬上去就不报了），
+# 太长又跟不上份额和市场热度的漂移。
+baseline_days: 60
+
+# 每天抓完把整个库压缩备份到 data/backup，保留最近几份（0 = 不备份）。
+# 恢复：解压出 etf.sqlite，替换 data/etf.sqlite。
+backup_keep: 7
+
+# 份额异动告警：某组当天估算申赎（份额变化 × 成交均价）超过"常态 × mult"
+# 且不少于 min_yi 亿元，就报一条。常态 = 近 60 个交易日每日申赎绝对值的中位数。
+# 2 年回测（20 亿、4 倍）：2025-04-07/08 救市、2026-01 大额赎回都能报出来。
+share_alert: {min_yi: 20, mult: 4}
+
+# IM 放量隔夜：与 ETF 共用项目和数据库，独立 im_* 表，避免混入 ETF 统计。
+# 阈值沿用旧策略，尚未通过跨合约样本外验证；只提醒，不自动下单。
+im_strategy:
+  enabled: true
+  threshold: 1.2
+  baseline_days: 5
+  entry_start: '14:25'
+  entry_end: '15:00'
+  exit_time: '09:35'
+  max_lag_seconds: 300
+  coverage: 0.95
+  multiplier: 200
+  round_trip_fee: 130
+  slippage_points_per_side: 0.2
+  toast: true
