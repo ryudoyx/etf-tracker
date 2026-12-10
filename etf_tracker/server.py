@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import datetime
 import json
+import math
 import re
 import sys
 import threading
@@ -208,6 +209,7 @@ class Monitor:
         today = datetime.date.today().isoformat()
         s = self.settings()
         off = set(s["disabled_codes"])
+        enabled = {e.code for e in self.cfg.active} - off
         with self.lock:
             rows = [
                 {
@@ -229,6 +231,16 @@ class Monitor:
                 for code, snap, ratio, chg in self.rows
             ]
             dates = getattr(self.profiles, "dates", [])
+            total = buy = 0.0
+            times = []
+            for code, snap, _, _ in self.rows:
+                amount, ratio = snap["amount"], snap.get("buy_ratio")
+                if (code not in enabled or snap["date"] != today or ratio is None
+                        or not math.isfinite(amount) or amount <= 0 or not 0 <= ratio <= 1):
+                    continue
+                total += amount
+                buy += amount * ratio
+                times.append(snap["time"])
             payload = {
                 "running": self.running,
                 "clock": self.clock,
@@ -237,6 +249,9 @@ class Monitor:
                             and rt.is_trading_now(time.strftime("%H:%M:%S"))),
                 "closed": self.closed,
                 "rows": rows,
+                "active_flow": {"date": today, "clock": min(times, default=""),
+                                "covered": len(times), "enabled": len(enabled),
+                                "buy": buy, "sell": total - buy, "total": total},
                 "last_error": self.last_error,
                 "last_ok": self.last_ok,
                 "fetch_status": self.fetch_status,

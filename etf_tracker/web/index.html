@@ -152,6 +152,12 @@
   }
   @media(max-width:460px){.market-grid{grid-template-columns:1fr}}
   #marketLiveCard{scroll-margin-top:100px}
+  .active-flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:9px 12px}
+  .active-flow strong{display:block;font-size:19px;font-variant-numeric:tabular-nums}
+  .active-flow small{color:var(--dim)}
+  .active-flow-bar{height:7px;border-radius:6px;background:var(--down);overflow:hidden;margin-top:4px}
+  .active-flow-bar i{display:block;height:100%;background:var(--up)}
+  @media(max-width:560px){.active-flow{grid-template-columns:repeat(2,minmax(0,1fr))}}
   #boardFlowChart .board-legend{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
     gap:4px 8px;padding:4px 2px 8px;font-size:11px;line-height:1.4}
   #boardFlowChart .board-legend span{display:flex;align-items:center;gap:3px;min-width:0}
@@ -207,6 +213,11 @@
         <section class="market-panel"><h3>短线情绪</h3><div id="marketSentiment">读取中…</div></section>
       </div>
     </div>
+  <section class="card" id="activeFlowCard">
+    <h2>今日 ETF 主动买卖估算 <span id="activeFlowStatus" class="sub"></span></h2>
+    <div id="activeFlowContent" class="active-flow">等待今日行情…</div>
+    <div class="foot">仅统计当前启用且有有效行情的 ETF。逐只用累计成交额乘以内外盘成交量占比估算，反映二级市场成交方向，无法识别账户或确认基金申赎。</div>
+  </section>
   <div class="desk-row live-row">
     <div class="card">
       <h2>ETF 实时量能 <span class="sub" id="tick"></span></h2>
@@ -408,6 +419,7 @@ async function poll(){
 }
 
 function render(){
+  renderActiveFlow(state.active_flow);
   const s = state;
 
   // 顶部状态
@@ -539,6 +551,20 @@ function render(){
 // 份额卡片。金额单位元 → 亿，带正负号；申购红、赎回绿（A 股习惯）
 const signed = (v, d=1) => v == null ? '-' : (v > 0 ? '+' : '') + (v/1e8).toFixed(d);
 const pn = v => v == null ? '' : v > 0 ? 'up' : v < 0 ? 'down' : '';
+function renderActiveFlow(flow){
+  const content = $('#activeFlowContent'), status = $('#activeFlowStatus');
+  status.textContent = flow ? [flow.date, flow.clock, `覆盖 ${flow.covered}/${flow.enabled} 只`].filter(Boolean).join(' · ') : '';
+  if(!flow?.total){
+    content.textContent = '暂无今日有效买卖方向数据';
+    return;
+  }
+  const pct = flow.buy / flow.total * 100, net = flow.buy - flow.sell;
+  content.innerHTML = `<div><small>估算主动买入</small><strong class="up">${yi(flow.buy)} 亿</strong></div>
+    <div><small>估算主动卖出</small><strong class="down">${yi(flow.sell)} 亿</strong></div>
+    <div><small>估算净额</small><strong class="${pn(net)}">${net>0?'+':''}${yi(net)} 亿</strong></div>
+    <div><small>买卖合计 ${yi(flow.total)} 亿</small><div>买 ${fmt(pct,1)}% · 卖 ${fmt(100-pct,1)}%</div>
+      <div class="active-flow-bar" aria-hidden="true"><i style="width:${pct}%"></i></div></div>`;
+}
 function renderShares(sh){
   if (!sh || !sh.date){
     $('#shDate').textContent = sh && sh.error ? '出错：'+sh.error : '';

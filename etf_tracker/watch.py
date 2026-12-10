@@ -206,7 +206,7 @@ class Watcher:
         拉不到就不显示方向，放量监控照常。
         """
         try:
-            direction = rt.fetch_direction(list(snaps))
+            direction = rt.fetch_direction(list(snaps), trade_date=date)
         except Exception:
             direction = {}
         for code, s in snaps.items():

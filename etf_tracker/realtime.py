@@ -131,7 +131,7 @@ class Profiles(dict):
         self.dates: list[str] = list(dates or [])
 
 
-def fetch_direction(codes: list[str], timeout: int = 5) -> dict[str, dict]:
+def fetch_direction(codes: list[str], timeout: int = 5, trade_date: str | None = None) -> dict[str, dict]:
     """腾讯行情里的外盘/内盘（手）。外盘 = 按卖价成交 = 主动买，内盘 = 主动卖。
 
     新浪快照没有这两个字段，所以单独拉一次，一个请求拿全部标的。
@@ -149,6 +149,8 @@ def fetch_direction(codes: list[str], timeout: int = 5) -> dict[str, dict]:
         head, _, body = line.partition('="')
         f = body.rstrip('"').split("~")
         if len(f) < 9:
+            continue
+        if trade_date and (len(f) <= 30 or f[30][:8] != trade_date.replace("-", "")):
             continue
         code = head.strip().split("_")[-1]  # v_sh510300 → sh510300
         try:
