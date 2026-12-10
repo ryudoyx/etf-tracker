@@ -999,7 +999,7 @@ async function loadBoardTiers(){
     if(request!==boardTierRequest) return;
     if(!d.points?.length){status.textContent=d.error||'暂无数据';return;}
     const names=['超大单','大单','中单','小单'];
-    const colors=['#b72438','#6744ae','#00718d','#18744c'];
+    const colors=['#b72438','#6744ae','#00718d','#a15800'];
     const last=d.points.at(-1);
     status.textContent=`${d.source} · ${d.date} ${last[0]}${d.error?' · '+d.error:''}`;
     chart.innerHTML=marketPlot(names.map((name,i)=>({
