@@ -129,6 +129,7 @@ class Profiles(dict):
     def __init__(self, *args, dates: list[str] | None = None, **kw):
         super().__init__(*args, **kw)
         self.dates: list[str] = list(dates or [])
+        self.sample_days: dict[str, int] = {}
 
 
 def fetch_direction(codes: list[str], timeout: int = 5, trade_date: str | None = None) -> dict[str, dict]:
@@ -218,8 +219,10 @@ def build_profiles(
 
     profiles = Profiles(dates=sorted(df["date"].unique()))
     for code, sub in df.groupby("code", observed=True):
+        profiles.sample_days[code] = int(sub["date"].nunique())
         med = sub.groupby("tmin", observed=True)["cum"].median().sort_index()
-        profiles[code] = list(zip(med.index.tolist(), med.tolist()))
+        if profiles.sample_days[code] >= 3:
+            profiles[code] = list(zip(med.index.tolist(), med.tolist()))
     return profiles
 
 

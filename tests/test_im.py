@@ -57,6 +57,10 @@ class StrategyTests(unittest.TestCase):
         self.assertFalse(im.evaluate(f,self.day,self.engine.options,'14:24',self.days)['hit'])
 
     def signal(self):
+        # Keep the simulated contract and signal date on the same historical clock.
+        clock = patch.object(im, "now", return_value=dt.datetime.combine(self.day, dt.time(14, 24)))
+        clock.start()
+        self.addCleanup(clock.stop)
         self.engine.save(dict(contract='IM2612',signal_day=str(im.now().date()),signal_at='s1',signal_pending=True,hold=False))
 
     def test_actual_fill_round_trip_and_duplicate_protection(self):

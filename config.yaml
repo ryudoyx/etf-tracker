@@ -16,22 +16,79 @@ etfs:
 
   # ---- 中证A500（2024 年后的新主力） ----
   - {code: sh512050, name: 中证A500ETF(华泰柏瑞), group: A500, enabled: true}
-  - {code: sh563800, name: 中证A500ETF(摩根),     group: A500, enabled: false}
+  - {code: sh563800, name: 中证A500ETF(广发),     group: A500, enabled: true}
 
-  # ---- 科创 / 创业板 ----
+  - {code: sh563220, name: 中证A500ETF(富国), group: A500, enabled: true}
+  - {code: sz159353, name: 中证A500ETF(景顺长城), group: A500, enabled: true}
+
+  # ---- 科创50（普通指数ETF，不含增强型） / 创业板 ----
   - {code: sh588000, name: 科创50ETF(华夏),      group: KC50,  enabled: true}
-  - {code: sh588080, name: 科创板50ETF(易方达),  group: KC50,  enabled: false}
+  - {code: sh588080, name: 科创50ETF(易方达), group: KC50, enabled: true}
+  - {code: sh588060, name: 科创50ETF(广发), group: KC50, enabled: true}
+  - {code: sh588050, name: 科创50ETF(工银瑞信), group: KC50, enabled: true}
+  - {code: sh588090, name: 科创50ETF(华泰柏瑞), group: KC50, enabled: true}
+  - {code: sh588940, name: 科创50ETF(富国), group: KC50, enabled: true}
+  - {code: sh588870, name: 科创50ETF(汇添富), group: KC50, enabled: true}
+  - {code: sh589850, name: 科创50ETF(东财), group: KC50, enabled: true}
+  - {code: sh589360, name: 科创50ETF(国泰), group: KC50, enabled: true}
+  - {code: sh588950, name: 科创50ETF(景顺长城), group: KC50, enabled: true}
+  - {code: sh589150, name: 科创50ETF(平安), group: KC50, enabled: true}
+  - {code: sh588180, name: 科创50ETF(国联安), group: KC50, enabled: true}
+  - {code: sh588280, name: 科创50ETF(华安), group: KC50, enabled: true}
+  - {code: sh588150, name: 科创50ETF(南方), group: KC50, enabled: true}
+  - {code: sh588040, name: 科创50ETF(鹏华), group: KC50, enabled: true}
+  - {code: sh588720, name: 科创50ETF(中银), group: KC50, enabled: true}
+  - {code: sh588840, name: 科创50ETF(万家), group: KC50, enabled: true}
   - {code: sz159915, name: 创业板ETF(易方达),    group: CYB,   enabled: true}
+
+  - {code: sz159977, name: 创业板ETF(天弘), group: CYB, enabled: true}
+  - {code: sz159949, name: 创业板50ETF(华安), group: CYB50, enabled: true}
+
+  # 扩展宽基
+  - {code: sh510350, name: 沪深300ETF(工银瑞信), group: HS300, enabled: true}
+  - {code: sh510360, name: 沪深300ETF(广发), group: HS300, enabled: true}
+  - {code: sh510390, name: 沪深300ETF(平安), group: HS300, enabled: true}
+  - {code: sh510100, name: 上证50ETF(易方达), group: SZ50, enabled: true}
+  - {code: sh510710, name: 上证50ETF(博时), group: SZ50, enabled: true}
+  - {code: sh510510, name: 中证500ETF(广发), group: ZZ500, enabled: true}
+  - {code: sh510580, name: 中证500ETF(易方达), group: ZZ500, enabled: true}
+  - {code: sz159922, name: 中证500ETF(嘉实), group: ZZ500, enabled: true}
+  - {code: sz159845, name: 中证1000ETF(华夏), group: ZZ1000, enabled: true}
+  - {code: sz159633, name: 中证1000ETF(易方达), group: ZZ1000, enabled: true}
+  - {code: sh560010, name: 中证1000ETF(广发), group: ZZ1000, enabled: true}
+  - {code: sz159629, name: 中证1000ETF(富国), group: ZZ1000, enabled: true}
+  - {code: sz159338, name: 中证A500ETF(国泰), group: A500, enabled: true}
+  - {code: sz159339, name: 中证A500ETF(银华), group: A500, enabled: true}
+  - {code: sz159352, name: 中证A500ETF(南方), group: A500, enabled: true}
+  - {code: sh560610, name: 中证A500ETF(招商), group: A500, enabled: true}
+  - {code: sz159531, name: 中证2000ETF(南方), group: ZZ2000, enabled: true}
+  - {code: sh563300, name: 中证2000ETF(华泰柏瑞), group: ZZ2000, enabled: true}
+  - {code: sz159532, name: 中证2000ETF(易方达), group: ZZ2000, enabled: true}
+  - {code: sz159535, name: 中证2000ETF(嘉实), group: ZZ2000, enabled: true}
+  - {code: sh588120, name: 科创100ETF(国泰), group: KC100, enabled: true}
+  - {code: sh588190, name: 科创100ETF(银华), group: KC100, enabled: true}
+  - {code: sh588220, name: 科创100ETF(鹏华), group: KC100, enabled: true}
+  - {code: sz159781, name: 科创创业50ETF(易方达), group: SC50, enabled: true}
+  - {code: sh588300, name: 科创创业50ETF(招商), group: SC50, enabled: true}
+  - {code: sz159782, name: 科创创业50ETF(银华), group: SC50, enabled: true}
+  - {code: sz159783, name: 科创创业50ETF(华夏), group: SC50, enabled: true}
+  - {code: sz159901, name: 深证100ETF(易方达), group: SZ100, enabled: true}
+  - {code: sz159975, name: 深证100ETF(招商), group: SZ100, enabled: true}
 
 # 各组跟踪的指数（新浪代码）。共振的方向因子（逆市护盘、超额收益、指数趋势）和
 # 盘中溢价拿它当参照。新加的组记得在这里补上，没配的组方向因子只看 ETF 自己
 indexes:
+  ZZ2000: sh932000
+  KC100: sh000698
+  SC50: sh931643
+  SZ100: sz399330
   HS300: sh000300    # 沪深300
   SZ50: sh000016     # 上证50
   ZZ500: sh000905    # 中证500
   ZZ1000: sh000852   # 中证1000
   A500: sh000510     # 中证A500
   KC50: sh000688     # 科创50
+  CYB50: sz399673   # 创业板50
   CYB: sz399006      # 创业板指
 
 # 分钟线抓哪些粒度。数字是分钟。

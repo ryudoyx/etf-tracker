@@ -142,6 +142,10 @@ def fetch_intraday(code: str, freq: int, **kw) -> list[Bar]:
 def daily_amount_from_60min(code: str, **kw) -> dict[str, float]:
     """日线接口不给成交额，用 60 分钟线聚合出来（覆盖最近约 1 年）。"""
     bars = fetch_sina(code, 60, **kw)
+    # 接口可能从一日中途截断，不能把该半日成交额永久写成全天。
+    if bars and bars[0].dt[11:16] != "10:30":
+        first_day = bars[0].dt[:10]
+        bars = [b for b in bars if b.dt[:10] != first_day]
     out: dict[str, float] = {}
     for b in bars:
         if b.amount is None:

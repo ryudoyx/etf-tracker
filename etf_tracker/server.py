@@ -50,6 +50,11 @@ class Monitor:
         self.board_flow = BoardFlow(cfg.db_path.with_name("board_flow.sqlite"))
         self.market_live = MarketLive(cfg.db_path.with_name("market_live.sqlite"))
         self.etf_replay = EtfReplay(self)
+        from .radar import Radar
+        self.radar = Radar(self)
+        self.basis_cache = (0, None)
+        self.close_day = None
+        self.signal_cache = (0, None)
         self.lock = threading.RLock()
         self._thread: threading.Thread | None = None
         self._stop = threading.Event()
@@ -144,7 +149,8 @@ class Monitor:
             interval = max(10, int(s["interval"]))
             clock = time.strftime("%H:%M:%S")
             today = datetime.date.today()
-            if today.weekday() < 5 and rt.is_trading_now(clock):
+            closing = today.weekday() < 5 and clock >= "15:01:00" and self.close_day != today
+            if closing or (today.weekday() < 5 and rt.is_trading_now(clock)):
                 try:
                     # 窗口开着过夜的话，基准还停在昨天：换日先重算，把昨天收盘的数据纳进来
                     if self.profile_date != today.isoformat():
@@ -159,6 +165,10 @@ class Monitor:
                         self.tmin = tmin
                         self.last_error = ""
                         self.last_ok = time.strftime("%H:%M:%S")
+                    if date and clock >= "15:00:00":
+                        self.close_day = today
+                    if closing:
+                        alerts = []
                     for a in alerts:
                         self.watcher.fire(a, date, tick or clock, echo=False)
                 except Exception as exc:
@@ -219,6 +229,7 @@ class Monitor:
                     "price": snap["price"],
                     "chg": chg,
                     "amount": snap["amount"],
+                    "sample_days": getattr(self.profiles, "sample_days", {}).get(code, 0),
                     "base": (snap["amount"] / ratio) if ratio else None,
                     "ratio": ratio,
                     "hot": bool(ratio and ratio >= float(s["threshold"])),
@@ -441,6 +452,30 @@ def make_handler(monitor: Monitor):
 
                     q = parse_qs(urlparse(self.path).query)
                     return self._json(monitor.board_flow.tiers(q.get("code", [""])[0], q.get("date", [""])[0]))
+                if self.path.startswith("/api/radar?"):
+                    from urllib.parse import parse_qs, urlparse
+                    days = 60 if parse_qs(urlparse(self.path).query).get("days") == ["60"] else 20
+                    return self._json(monitor.radar.build(days))
+                if self.path == "/api/closing-signals":
+                    from .signals import build
+                    ts, data = monitor.signal_cache
+                    if data is None or time.monotonic()-ts >= 60:
+                        data = build(monitor.cfg, monitor.store)
+                        monitor.signal_cache = (time.monotonic(), data)
+                    return self._json(data)
+                if self.path == "/api/events":
+                    from .research import reports
+                    return self._json(reports(monitor.cfg, monitor.store))
+                if self.path == "/api/futures":
+                    from .research import basis
+                    ts, data = monitor.basis_cache
+                    if time.time()-ts > 45 or not data:
+                        try:
+                            data = basis()
+                            monitor.basis_cache = (time.time(), data)
+                        except Exception:
+                            return self._json({"rows": [], "error": "期指行情暂不可用"})
+                    return self._json(data)
                 if self.path == "/api/market-live":
                     return self._json(monitor.market_live.view())
                 if self.path.split("?", 1)[0] == "/api/board-flow":
@@ -458,7 +493,7 @@ def make_handler(monitor: Monitor):
 
                     q = parse_qs(urlparse(self.path).query)
                     basket = (q.get("basket") or ["all"])[0]
-                    if basket not in ("all", "HS300"):
+                    if basket not in ("all", "original") and basket not in monitor.cfg.indexes:
                         return self._json({"error": "未知篮子"}, 400)
                     days = max(0, min(2000, int((q.get("days") or ["0"])[0])))
                     return self._json(build(monitor.cfg, monitor.store, basket, days))
@@ -476,6 +511,7 @@ def make_handler(monitor: Monitor):
                 if WEB_DIR not in f.parents or not f.is_file():
                     return self._send(404, b"not found", "text/plain")
                 ctype = ("text/html; charset=utf-8" if f.suffix == ".html"
+                         else "application/javascript; charset=utf-8" if f.suffix == ".js"
                          else "text/plain; charset=utf-8")
                 return self._send(200, f.read_bytes(), ctype)
             except Exception:

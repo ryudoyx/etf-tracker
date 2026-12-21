@@ -324,7 +324,15 @@ def daily_resonance(cfg: cfg_mod.Config, store: Store) -> None:
     from .watch import Watcher
 
     try:
+        from .research import refresh
+        for err in refresh(cfg, store):
+            _log(f"  研究数据更新失败：{err}")
         n = cmd_fetch_market(cfg, store)
+        try:
+            from .signals import snapshot
+            snapshot(cfg, store)
+        except Exception as exc:
+            _log(f"  收盘评分快照更新失败：{exc}")
         if n:
             _log(f"  ⚠️ 市场数据有 {n} 项没抓到，下次会自动补")
         res = rs.compute_all(cfg, store)

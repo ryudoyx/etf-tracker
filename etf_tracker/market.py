@@ -44,6 +44,19 @@ _S = _session()
 
 def fetch_index_daily(code: str, datalen: int = 30, **kw) -> list[sources.Bar]:
     """指数日线（sh000300 这种新浪代码）。成交额字段新浪不给，这里也用不上。"""
+    if code in {"sh932000", "sh931643"}:
+        today = dt.date.today()
+        params = dict(indexCode=code[2:], startDate=(today-dt.timedelta(days=datalen*2)).strftime("%Y%m%d"),
+                      endDate=today.strftime("%Y%m%d"))
+        resp = _S.get("https://www.csindex.com.cn/csindex-home/perf/index-perf",
+                      params=params, timeout=kw.get("timeout", 15))
+        resp.raise_for_status()
+        bars = [sources.Bar(code, dt.datetime.strptime(r["tradeDate"], "%Y%m%d").date().isoformat(),
+                            float(r["open"]), float(r["high"]), float(r["low"]), float(r["close"]), 0, None)
+                for r in resp.json()["data"] if r["indexCode"] == code[2:] and r.get("close")]
+        if not bars:
+            raise ValueError(f"中证指数未返回 {code}")
+        return sorted(bars, key=lambda b: b.dt)[-datalen:]
     return sources.fetch_daily(code, datalen=datalen, **kw)
 
 

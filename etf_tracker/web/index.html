@@ -183,6 +183,30 @@
   .turnover-compare>span:first-child{background:#e7effb;color:#205bc2}
   .turnover-compare small,.turnover-compare b{display:block;white-space:nowrap}
   .turnover-compare small{font-size:10px}
+  main{grid-template-columns:minmax(0,1fr)}
+  .radarCard select{font:inherit;color:var(--fg);background:var(--panel2);border:1px solid var(--line);padding:4px;border-radius:5px}
+  .radarCard th,.radarCard td{padding:6px 10px;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .radarCard h2{flex-wrap:wrap;gap:10px}
+  .netHeat{padding:2px 5px;border-radius:3px}
+  .radarHeat{display:grid;grid-template-columns:repeat(16,1fr);gap:2px;min-width:205px}
+  .radarHeat i{display:block;height:17px;border-radius:2px;cursor:crosshair}
+  .radarHeat i:nth-child(8){margin-right:4px}
+  .radarHeat i:hover,.radarHeat i:focus{outline:2px solid #193353}
+  .toGroup{padding:0;color:var(--acc);background:none;border:none;font-weight:600}
+  #reviewRows{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:6px;max-height:240px;overflow:auto}
+  .radarCard summary{cursor:pointer;color:var(--acc)}
+  #signalCard{scroll-margin-top:110px}
+  #signalRanks{display:flex;gap:7px;overflow-x:auto;padding:10px 14px}
+  #signalRanks button{white-space:nowrap;font-size:12px}
+  #signalRanks button[aria-pressed=true]{color:white;background:var(--acc)}
+  #signalSummary{display:grid;align-items:center;gap:16px;grid-template-columns:1.5fr repeat(5,1fr);padding:12px 16px;font-size:12px;color:var(--dim);background:var(--panel2)}
+  #signalSummary b,.signalMain{color:var(--fg)}
+  .signalMain strong{font-size:25px;color:var(--acc)}
+  .scoreTrack{height:5px;background:#dce6f4;margin-top:8px;border-radius:4px;overflow:hidden}
+  .scoreTrack div{height:100%;background:var(--acc)}
+  #signalStats,#signalHistory{overflow:auto;max-height:320px}
+  #signalStats td:first-child,#signalHistory td:first-child{text-align:left}
+  @media(max-width:980px){#signalSummary{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -192,6 +216,7 @@
   <h1>ETF 盘中监控</h1>
   <span class="status" id="status">连接中…</span>
   <span class="spacer"></span>
+  <a href="#radar">异动雷达</a><a href="#signalCard">收盘验证</a><a href="#eventCard">IM 事件</a>
   <a href="#marketLiveCard">A股盘面</a>
   <a href="#boardTierCard">四档资金</a>
   <a href="#boardFlowCard">板块资金流</a>
@@ -213,6 +238,45 @@
         <section class="market-panel"><h3>短线情绪</h3><div id="marketSentiment">读取中…</div></section>
       </div>
     </div>
+  <section class="card radarCard" id="radar" style="scroll-margin-top:90px">
+    <h2>宽基异动雷达 <span class="sub" id="radarStamp">正在读取分钟线</span>
+      <span class="spacer"></span>
+      <select id="radarWidth" aria-label="放量窗口"><option value="1">近 1 分钟</option><option selected value="5">近 5 分钟</option><option value="15">近 15 分钟</option><option value="30">近 30 分钟</option></select>
+      <select id="radarDays" aria-label="同期样本"><option value="20">近 20 日同窗</option><option value="60">近 60 日同窗</option></select>
+    </h2>
+    <div id="radarRows"></div>
+    <div class="foot"><b id="radarHint">悬停查看每段成交额，点击指数联动量能表、申赎图及可用的事件研究。</b><br>
+      蓝色低于常态，橙色达到常态，红色达到 2 倍，灰色缺数。逐只对比历史同窗成交额中位数，再取组内倍数中位数。至少 3 天有效样本，午休两侧分开计算。<br>
+      当日方向按成交额及外盘占比估算，无法识别交易者。分时色块仅表示成交强度。分钟线与方向快照可能异步。</div>
+    <details class="foot"><summary id="reviewLabel">候选观察池</summary>每日抓取时按天天基金简称匹配，待核实跟踪指数。候选不计入统计。<div id="reviewRows"></div></details>
+  </section>
+  <section class="card radarCard" id="signalCard">
+    <h2>收盘异动与事后验证 <span id="signalDate" class="sub">读取中…</span><span class="spacer"></span>
+      <select id="signalGroup" aria-label="验证指数"></select>
+      <select id="signalMode" aria-label="分组方式"><option value="stats">按形态</option><option value="bands">按得分</option></select>
+      <select id="signalHorizon" aria-label="验证周期"><option value="1">IM 1 日</option><option value="3">IM 3 日</option><option value="5" selected>IM 5 日</option><option value="10">IM 10 日</option></select>
+    </h2>
+    <div id="signalRanks"></div><div id="signalSummary"></div>
+    <div id="signalStats"></div>
+    <details class="foot" open><summary id="signalCount">逐次核对</summary><div id="signalHistory"></div></details>
+    <div class="foot"><span id="signalInfo"></span><br>
+      仅纳入配置中至少两只的组。得分描述收盘交易特征，未经概率校准，无法判断投资者身份。份额仅用于事后验证，连续净申购取截至当日的三个交易日。缺失、待确认及拆分日留空。<br>
+      当前成分回看，IM 连续按事件收盘到第 N 日收盘计算。事件可重叠，含换月影响，未扣交易成本。</div>
+    <details class="foot"><summary>查看评分和分类规则</summary>
+      以各基金成交额除以前 20 个交易日成交额中位数。组内倍数中位数由 1 倍到 2.5 倍线性计 0–35 分，达到 1.8 倍的基金占比计 0–30 分。沪深 300 跌幅由零到 2% 计 0–20 分，组内收盘价在当日高低区间的位置中位数计 0–15 分，平价日取中点。各项封顶。成交额除以成交量超出当日高低价范围 10% 以上时，剔除该日及使用该日作基准的样本。<br>
+      至少两只且不少于半数组员达到 1.8 倍才计同步放量。沪深 300 跌幅至少 0.5% 且收盘位置不低于 60% 时归为逆势承接。其余同步放量日中，前两日内也发生过同步放量的归为持续放量，否则归为一般放量。其他有效日为常态。形态与得分分别统计。
+    </details>
+  </section>
+  <div class="desk-row radarCard">
+    <section class="card"><h2>股指期货联动 <span class="sub" id="futureStamp"></span></h2>
+      <div id="futureRows"></div><div class="foot">新浪连续合约与对应指数，基差为期货减现货。日内报价时间相差超过一分钟则跳过，收盘后按 15:00 对齐。持仓变化受换月影响。</div>
+    </section>
+    <section class="card" id="eventCard" style="scroll-margin-top:90px"><h2>同步放量后的 IM 表现 <select id="eventGroup" aria-label="事件指数"></select></h2>
+      <div class="foot" id="eventNote"></div><div id="eventStats"></div>
+      <details class="foot"><summary>逐次事件与收益</summary><div id="eventList" style="max-height:240px;overflow:auto"></div></details>
+      <div class="foot">按当前配置回看，至少 2 只且不少于半数组员成交额达到各自此前 20 日中位数的 1.8 倍，全组齐数才计入。按事件收盘至第 N 个交易日收盘计算 IM 连续涨跌，缺数剔除。样本可重叠，有选样和换月偏差，不代表可交易收益或特定投资者行为。</div>
+    </section>
+  </div>
   <section class="card" id="activeFlowCard">
     <h2>今日 ETF 主动买卖估算 <span id="activeFlowStatus" class="sub"></span></h2>
     <div id="activeFlowContent" class="active-flow">等待今日行情…</div>
@@ -221,6 +285,10 @@
   <div class="desk-row live-row">
     <div class="card">
       <h2>ETF 实时量能 <span class="sub" id="tick"></span></h2>
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
+        <select id="liveGroup" aria-label="量能指数分组" style="background:var(--panel2);color:var(--fg);padding:5px;border:1px solid var(--line);border-radius:5px"><option value="all">全部指数</option></select>
+        <span class="sub" id="liveCount"></span>
+      </div>
       <div style="overflow-x:auto">
       <table id="rtTable">
         <thead><tr>
@@ -316,10 +384,10 @@
   </div>
   <div class="desk-row">
     <div class="card" id="flowCard">
-      <h2>篮子累计估算净申购 × 沪深300</h2>
+      <h2>篮子累计估算净申购 × <span id="benchmarkName">沪深300</span></h2>
       <div class="row" style="padding:10px 14px;flex-wrap:wrap">
         <select id="flowBasket" aria-label="申赎篮子" style="background:var(--panel2);color:var(--fg);padding:5px;border:1px solid var(--line);border-radius:5px">
-          <option value="all">全部跟踪篮子</option><option value="HS300">沪深300 ETF组</option>
+          <option value="all">全部跟踪篮子</option><option value="original">原始 10 只</option>
         </select>
         <span class="range" id="flowRange"><button data-d="120">半年</button><button data-d="250">1年</button><button data-d="0" class="on">全部历史</button></span>
       </div>
@@ -327,7 +395,7 @@
       <div class="charts" id="flowChart"></div>
       <div class="xinfo" id="flowHover">鼠标移到图上查看日期和数值</div>
       <div class="foot" id="flowMeta"></div>
-      <div class="foot">红线：估算累计净申购（亿元，左轴）；蓝线：沪深300（点，右轴）；粉色带：异常净申购。
+      <div class="foot">红线：估算累计净申购（亿元，左轴）；蓝线：对应指数（全部及原始篮子用沪深300）（点，右轴）；粉色带：异常净申购。
         估算 = 每日份额变化 × 当日成交均价，缺均价时用收盘价，已识别拆分/合并剔除。
         累计从所选区间首日计入，不代表自2018累计；缺数日停止累计，补齐后自动恢复。
         本篮子是配置中启用的ETF，不是已核实的汇金前十大名单；申赎包含所有投资者，不能认定为汇金买卖。</div>
@@ -418,6 +486,8 @@ async function poll(){
   }
 }
 
+const groupNames = {ZZ2000:'中证2000',KC100:'科创100',SC50:'科创创业50',SZ100:'深证100',KC50:'科创50',HS300:'沪深300',SZ50:'上证50',ZZ500:'中证500',ZZ1000:'中证1000',A500:'中证A500',CYB:'创业板指',CYB50:'创业板50'};
+$('#liveGroup').onchange = () => { if(state) render(); };
 function render(){
   renderActiveFlow(state.active_flow);
   const s = state;
@@ -461,11 +531,25 @@ function render(){
 
   // 行情表
   const tb = $('#tbody');
-  if (!s.rows.length){
+  const picker = $('#liveGroup');
+  if(picker.options.length === 1){
+    for(const group of new Set(s.etfs.map(e=>e.group))){
+      const label = groupNames[group] || group;
+      picker.add(new Option(label,group));
+      $('#flowBasket').add(new Option(label+' ETF组',group));
+    }
+  }
+  const members = s.etfs.filter(e=>e.on && (picker.value==='all'||e.group===picker.value));
+  const codes = new Set(members.map(e=>e.code));
+  const visible = s.rows.filter(r=>codes.has(r.code)).map(r=>r.sample_days<3?{...r,ratio:null,hot:false,base:null}:r);
+  const quoted = visible.filter(r=>Number.isFinite(r.amount));
+  $('#liveCount').textContent = '成交额覆盖 '+quoted.length+'/'+codes.size+' 只 · 合计 '+
+    (quoted.length ? yi(quoted.reduce((sum,r)=>sum+r.amount,0))+' 亿元' : '—');
+  if (!visible.length){
     tb.innerHTML = `<tr><td colspan="12" class="empty">${
-      !s.running ? '未开始监控' : s.closed ? '今天休市，不告警' : '等待第一轮数据…'}</td></tr>`;
+      !codes.size ? '该组未启用' : !s.running ? '未开始监控' : s.closed ? '今天休市，不告警' : '等待第一轮数据…'}</td></tr>`;
   } else {
-    tb.innerHTML = s.rows.map(r => {
+    tb.innerHTML = visible.map(r => {
       const cls = r.chg > 0 ? 'up' : (r.chg < 0 ? 'down' : '');
       // 外盘占比只看一边倒：各家行情商估算差好几个点，50% 附近没意义
       const b = r.buy_ratio;
@@ -478,7 +562,7 @@ function render(){
         <td class="code">${r.code}</td>
         <td><button type="button" data-replay="${esc(r.code)}" style="padding:0;border:0;background:transparent;color:var(--acc)">${esc(r.name)}</button></td>
         <td class="num">${yi(r.amount)}</td>
-        <td class="num">${yi(r.base)}</td>
+        <td class="num">${yi(r.base)} <small class="muted">${r.sample_days ?? "—"}日</small></td>
         <td class="num ratio ${r.hot?'hi':''}">${r.ratio?fmt(r.ratio)+'x':'-'}</td>
         <td class="num ${cls}">${r.chg>0?'+':''}${fmt(r.chg)}%</td>
         <td class="num ${bcls}">${b == null ? '-' : Math.round(b*100)+'%'}</td>
@@ -493,7 +577,7 @@ function render(){
 
   renderShares(s.shares);
   const replayPicker=$('#etfReplayCode');
-  if(!replayPicker.options.length) replayPicker.innerHTML=s.etfs.map(e=>`<option value="${esc(e.code)}">${esc(e.name)}</option>`).join('');
+  if(!replayPicker.options.length) replayPicker.innerHTML=s.etfs.map(e=>`<option value="${esc(e.code)}">${esc(e.code)} · ${esc(e.name)}</option>`).join('');
 
   // 数据覆盖
   const c = s.coverage;
@@ -502,7 +586,7 @@ function render(){
   $('#cov').innerHTML = `日线至 ${c.daily_last || '无'}（${c.daily_rows} 行）`
     + (mins ? `<br>${mins}` : '')
     + (h.last_ok ? `<br>上次成功抓取 ${h.last_ok.slice(0,16)}` : '')
-    + (b ? `<br>基准：最近 ${b.days} 个完整交易日（${b.from} ~ ${b.to}）的同一时点中位数` : '')
+    + (b ? `<br>基准窗口：${b.from} ~ ${b.to}，取同一时点中位数，逐只标注实际样本天数，少于 3 日不计算累计倍数` : '')
     + '<br>外盘 = 主动买入量占比（腾讯口径）。各家行情商估算能差好几个点，'
     + '≥60% 标红、≤40% 标绿才算一边倒。';
 
@@ -846,10 +930,12 @@ async function loadFlowChart(){
 }
 function drawFlowChart(){
   const d = flowData, rows = d?.rows || [], box = $('#flowChart');
+  const benchmark = groupNames[d?.basket] || (['all','original'].includes(d?.basket) ? '沪深300' : d?.benchmark);
+  $('#benchmarkName').textContent = benchmark;
   if(!rows.length){
     box.replaceChildren();
     $('#flowSummary').textContent = '还没有该篮子完整的份额与价格历史';
-    $('#flowMeta').textContent = '需要相邻交易日份额、当日价格和沪深300日线。';
+    $('#flowMeta').textContent = '需要相邻交易日份额、当日价格和对应指数日线。';
     $('#flowHover').textContent = '';
     return;
   }
@@ -868,17 +954,17 @@ function drawFlowChart(){
     const yy=T+i*h/4;
     s+=`<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="#dce5f0" stroke-dasharray="4 5"/><text x="${L-8}" y="${yy+4}" text-anchor="end">${fmt(hi-(hi-lo)*i/4,0)}</text><text x="${W-R+8}" y="${yy+4}">${fmt(ih-(ih-il)*i/4,0)}</text>`;
   }
-  s+=`<line x1="${L}" x2="${W-R}" y1="${y(0)}" y2="${y(0)}" stroke="#6a7d93" stroke-dasharray="5 5"/><text x="${L}" y="16" fill="#c03246">累计净申购 · 亿元</text><text x="${W-R}" y="16" text-anchor="end" fill="#2760c5">沪深300 · 点</text>`;
+  s+=`<line x1="${L}" x2="${W-R}" y1="${y(0)}" y2="${y(0)}" stroke="#6a7d93" stroke-dasharray="5 5"/><text x="${L}" y="16" fill="#c03246">累计净申购 · 亿元</text><text x="${W-R}" y="16" text-anchor="end" fill="#2760c5">${esc(benchmark)} · 点</text>`;
   for(let i=0;i<=4;i++) {const j=Math.round(i*(rows.length-1)/4);s+=`<text x="${x(j)}" y="${H-8}" text-anchor="middle">${rows[j].date.slice(2)}</text>`;}
   s+=`<path d="${path('cumulative',y)}" stroke="#c03246" fill="none" stroke-width="2.3"/><path d="${path('index',iy)}" stroke="#2760c5" fill="none" stroke-width="2"/>`;
-  box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="跟踪篮子累计估算净申购与沪深300双轴折线图" style="color:var(--dim);font-size:12px;fill:currentColor">${s}<line id="flowCross" y1="${T}" y2="${H-B}" stroke="#53677e" stroke-dasharray="3 4" visibility="hidden"/><rect x="${L}" y="${T}" width="${w}" height="${h}" fill="transparent" id="flowHit"/></svg>`;
+  box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="跟踪篮子累计估算净申购与${esc(benchmark)}双轴折线图" style="color:var(--dim);font-size:12px;fill:currentColor">${s}<line id="flowCross" y1="${T}" y2="${H-B}" stroke="#53677e" stroke-dasharray="3 4" visibility="hidden"/><rect x="${L}" y="${T}" width="${w}" height="${h}" fill="transparent" id="flowHit"/></svg>`;
   $('#flowHover').textContent='鼠标移到图上查看日期和数值；粉色带表示异常净申购';
   $('#flowHit').onmousemove=ev=>{
     const svg=box.querySelector('svg'),pt=svg.createSVGPoint();pt.x=ev.clientX;pt.y=ev.clientY;
     const pos=pt.matrixTransform(svg.getScreenCTM().inverse());
     const i=Math.max(0,Math.min(rows.length-1,Math.round((pos.x-L)/w*(rows.length-1)))),r=rows[i];
     const cross=$('#flowCross');cross.setAttribute('x1',x(i));cross.setAttribute('x2',x(i));cross.setAttribute('visibility','visible');
-    $('#flowHover').textContent=`${r.date} · 当日 ${r.flow==null?'缺数':fmt(r.flow,2)+'亿'} · 累计 ${r.cumulative==null?'待补数':fmt(r.cumulative,2)+'亿'} · 沪深300 ${fmt(r.index,2)}点${r.abnormal?' · 异常净申购':''}${r.missing.length?' · 缺 '+r.missing.join('、'):''}${r.splits.length?' · 已剔除合并/拆分 '+r.splits.join('、'):''}`;
+    $('#flowHover').textContent=`${r.date} · 当日 ${r.flow==null?'缺数':fmt(r.flow,2)+'亿'} · 累计 ${r.cumulative==null?'待补数':fmt(r.cumulative,2)+'亿'} · ${benchmark} ${fmt(r.index,2)}点${r.abnormal?' · 异常净申购':''}${r.missing.length?' · 缺 '+r.missing.join('、'):''}${r.splits.length?' · 已剔除合并/拆分 '+r.splits.join('、'):''}`;
   };
   $('#flowHit').onmouseleave=()=>$('#flowCross').setAttribute('visibility','hidden');
 }
@@ -1147,5 +1233,7 @@ setInterval(poll, 3000);
 loadResonance();
 setInterval(() => { loadResonance(); if (selCode) selectEtf(selCode); }, 60000);
 </script>
+<script src="/radar.js"></script>
+<script src="/signals.js"></script>
 </body>
 </html>
